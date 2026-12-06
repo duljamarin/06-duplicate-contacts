@@ -49,6 +49,7 @@ final class TestSupport {
     }
 
     /** Asserts the exact set of merged groups, ignoring their order. */
+    @SafeVarargs
     static void assertGroups(DedupeResult result, Set<String>... expected) {
         assertEquals(new LinkedHashSet<>(Arrays.asList(expected)),
                 new LinkedHashSet<>(groupIds(result)),

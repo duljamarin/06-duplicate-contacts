@@ -32,7 +32,7 @@ public record DuplicateGroup(List<Contact> members, List<Match> evidence) {
         return best;
     }
 
-    /** The strongest rule that fired inside this group. */
+    /** The strongest rule that fired inside this group ({@code Confidence} is declared strongest first). */
     public MatchRule.Confidence confidence() {
         MatchRule.Confidence best = MatchRule.Confidence.REVIEW;
         for (Match match : evidence) {

@@ -87,11 +87,7 @@ public final class Normalizer {
 
     /** Name tokens in written order, e.g. {@code [garcia, lopez, maria]}. */
     public static List<String> nameTokens(String value) {
-        String text = nameText(value);
-        if (text.isEmpty()) {
-            return List.of();
-        }
-        return List.of(text.split(" "));
+        return tokensOf(nameText(value));
     }
 
     /**
@@ -99,10 +95,24 @@ public final class Normalizer {
      * {@code "García López, María"} and {@code "María García López"} land in the same bucket.
      */
     public static String nameKey(String value) {
-        List<String> tokens = new ArrayList<>(nameTokens(value));
-        if (tokens.isEmpty()) {
+        return keyOf(nameTokens(value));
+    }
+
+    /**
+     * Tokens of an already-normalized name. Callers that need both the tokens and the key should
+     * normalize once with {@link #nameText(String)} and then use this and {@link #keyOf(List)},
+     * instead of paying for the Unicode work three times.
+     */
+    public static List<String> tokensOf(String normalizedName) {
+        return normalizedName.isEmpty() ? List.of() : List.of(normalizedName.split(" "));
+    }
+
+    /** Order-insensitive key from already-tokenized name parts. */
+    public static String keyOf(List<String> nameTokens) {
+        if (nameTokens.isEmpty()) {
             return "";
         }
+        List<String> tokens = new ArrayList<>(nameTokens);
         tokens.sort(null);
         StringBuilder out = new StringBuilder();
         String previous = null;

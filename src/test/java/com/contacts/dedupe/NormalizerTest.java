@@ -71,9 +71,15 @@ class NormalizerTest {
         }
 
         @Test
-        @DisplayName("leaves already-plain text untouched")
+        @DisplayName("strips accents but does not change case - that is squash()'s job")
+        void onlyTouchesDiacritics() {
+            assertEquals("Garcia", Normalizer.fold("García"));
+        }
+
+        @Test
+        @DisplayName("folding twice changes nothing")
         void isIdempotent() {
-            assertEquals("garcia", Normalizer.fold(Normalizer.fold("García")));
+            assertEquals(Normalizer.fold("García"), Normalizer.fold(Normalizer.fold("García")));
         }
     }
 

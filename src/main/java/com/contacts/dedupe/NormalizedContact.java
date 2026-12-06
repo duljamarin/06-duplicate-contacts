@@ -30,11 +30,15 @@ public record NormalizedContact(int index,
                                 Normalizer.PhoneClass phoneClass) {
 
     public static NormalizedContact of(int index, Contact raw) {
+        // The name is normalized once and the tokens and key are derived from that result: going
+        // through Normalizer.nameKey/nameTokens directly would redo the Unicode work three times.
+        String name = Normalizer.nameText(raw.name());
+        List<String> tokens = Normalizer.tokensOf(name);
         String phone = Normalizer.phone(raw.phone());
         return new NormalizedContact(index, raw,
-                Normalizer.nameText(raw.name()),
-                Normalizer.nameKey(raw.name()),
-                Normalizer.nameTokens(raw.name()),
+                name,
+                Normalizer.keyOf(tokens),
+                tokens,
                 Normalizer.email(raw.email()),
                 Normalizer.emailCanonical(raw.email()),
                 phone,
