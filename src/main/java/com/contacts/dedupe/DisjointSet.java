@@ -12,7 +12,6 @@ public final class DisjointSet {
 
     private final int[] parent;
     private final int[] size;
-    private int componentCount;
 
     public DisjointSet(int elements) {
         if (elements < 0) {
@@ -24,7 +23,6 @@ public final class DisjointSet {
             parent[i] = i;
             size[i] = 1;
         }
-        componentCount = elements;
     }
 
     /** Representative of {@code x}'s component, compressing the path on the way up. */
@@ -55,7 +53,6 @@ public final class DisjointSet {
         }
         parent[rootB] = rootA;
         size[rootA] += size[rootB];
-        componentCount--;
         return true;
     }
 
@@ -65,9 +62,5 @@ public final class DisjointSet {
 
     public int componentSize(int x) {
         return size[find(x)];
-    }
-
-    public int componentCount() {
-        return componentCount;
     }
 }

@@ -26,18 +26,15 @@ public final class NameMatcher {
     private NameMatcher() {
     }
 
-    /** Exact match on the order-insensitive key: same tokens, possibly reordered or re-punctuated. */
-    public static boolean sameNameKey(NormalizedContact a, NormalizedContact b) {
-        return a.hasName() && b.hasName() && a.nameKey().equals(b.nameKey());
+    /** True when one name is a compatible abbreviation or extension of the other. */
+    public static boolean compatible(NormalizedContact a, NormalizedContact b) {
+        return compatible(a.nameTokens(), b.nameTokens());
     }
 
-    /**
-     * True when one name is a compatible abbreviation/extension of the other.
-     * Returns {@code false} for identical keys' trivial case too — it simply also covers it.
-     */
-    public static boolean compatible(NormalizedContact a, NormalizedContact b) {
-        List<String> shorter = a.nameTokens();
-        List<String> longer = b.nameTokens();
+    /** Token-level entry point, so the rule can be unit-tested without building contacts. */
+    static boolean compatible(List<String> left, List<String> right) {
+        List<String> shorter = left;
+        List<String> longer = right;
         if (shorter.isEmpty() || longer.isEmpty()) {
             return false;
         }

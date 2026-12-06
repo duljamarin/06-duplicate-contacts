@@ -22,10 +22,6 @@ public record Match(Contact left,
                 evidence + " (" + reason + ")");
     }
 
-    public boolean autoMerges() {
-        return confidence.autoMerges();
-    }
-
     @Override
     public String toString() {
         return "#" + left.id() + " <-> #" + right.id()

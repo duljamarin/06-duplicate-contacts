@@ -1,0 +1,26 @@
+id,name,email,phone,city
+100,Ana María López Gil,ana.lopez@acme.es,+34 611 223 344,Madrid
+101,  ANA MARIA   LOPEZ GIL  ,  ANA.LOPEZ@ACME.ES ,611223344,  MADRID
+102,"López Gil, Ana María",ana.lopez+newsletter@acme.es,0034 611 22 33 44,madrid
+103,Jose Luis Munoz,jl.munoz@gmail.com,+34 622 100 200,Sevilla
+104,José Luis Muñoz,j.l.munoz@gmail.com,622100200,Sevilla
+105,Nuria Pons,nuria.pons@gmail.com,+34 699 888 777,Valencia
+106,Nuria Pons,nuriapons@gmail.com,+34 699 888 777,Valencia
+107,Nuria Pons,n.pons@telefonica.es,+34 611 555 444,Valencia
+108,Marc Puig,marc.puig@gmail.com,+34 93 222 11 00,Barcelona
+109,Laia Puig,laia.puig@gmail.com,+34 93 222 11 00,Barcelona
+110,Marc Puig Soler,m.puig@gmail.com,,Barcelona
+111,Teresa Blanco,teresa.blanco@gmail.com,+34 655 000 111,Bilbao
+112,Teresa Blanco,TERESA.BLANCO@GMAIL.COM,+34 655 000 111,Vitoria
+113,Ignacio Vega,i.vega@empresa.com,,Madrid
+114,Ignacio Vega,,,Madrid
+115,Ignacio Vega,,,Madrid
+116,,orphan@empresa.com,+34 677 111 222,Madrid
+117,Rosa Marti,rosa.marti@gmail.com,+34 677 111 222,
+118,Rosa Martí,rosa.marti@gmail.com,,Girona
+119,Pablo Ortiz,pablo.ortiz@acme.es,123,Madrid
+120,Pablo Ortiz,pablo.ortiz@acme.es,456,Madrid
+121,T. Blanco,teresa.b@uni.es,+34 655 000 111,Bilbao
+122,Mireia Soler,mireia.soler@gmail.com,+34 600 999 888,Tarragona
+123,Mireia Soler Font,mireia.soler.font@gmail.com,+34 600 777 666,Tarragona
+124,Maria.Garcia+crm@gmail.com,Maria.Garcia+crm@gmail.com,,Madrid
