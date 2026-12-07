@@ -33,14 +33,14 @@ class MessyAddressBookTest {
     }
 
     @Test
-    @DisplayName("finds every planted duplicate and nothing more")
+    @DisplayName("finds every planted duplicate an identifier proves, and nothing more")
     void findsTheExpectedGroups() {
         assertGroups(result,
                 ids("100", "101", "102"), // NBSP + caps + surname-first + "+newsletter" tag
                 ids("103", "104"),        // Munoz/Muñoz and gmail dot-folding
-                ids("105", "106"),        // same mobile, gmail dots
-                ids("111", "112", "121"), // same mailbox across cities, then an initial + mobile
-                ids("113", "114", "115"), // one row with an e-mail, two with nothing but a name
+                ids("105", "106"),        // same mailbox, gmail dots
+                ids("111", "112"),        // same mailbox across cities (#121 only shares the mobile)
+                ids("114", "115"),        // two identical rows carrying nothing but a name and city
                 ids("117", "118"),        // same mailbox, one row has no city at all
                 ids("119", "120"));       // same mailbox, junk phone numbers
     }
@@ -48,8 +48,25 @@ class MessyAddressBookTest {
     @Test
     void reportsTheHeadlineNumbers() {
         assertEquals(25, result.totalContacts());
-        assertEquals(10, result.redundantRows());
-        assertEquals(15, result.distinctPeople());
+        assertEquals(8, result.redundantRows());
+        assertEquals(17, result.distinctPeople());
+    }
+
+    @Test
+    @DisplayName("an initial sharing Teresa's mobile is reported, not merged into her group")
+    void doesNotMergeASharedMobile() {
+        assertFalse(groupOf("111").contains("121"));
+        assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "111", "121");
+    }
+
+    @Test
+    @DisplayName("the Ignacio Vega carrying a mailbox is not merged into the two bare rows")
+    void doesNotMergeOnNameAndCityAlone() {
+        // #114 and #115 are byte-identical rows and merge under rule A; #113 shares only their
+        // name and city, so it stays separate however plausible the link looks.
+        assertFalse(groupOf("113").contains("114"));
+        assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "113", "114");
+        assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "113", "115");
     }
 
     @Test
@@ -109,9 +126,9 @@ class MessyAddressBookTest {
     }
 
     @Test
-    @DisplayName("exactly five pairs are left for a human")
+    @DisplayName("exactly nine pairs are left for a human")
     void reportsTheExpectedSuggestions() {
-        assertEquals(5, result.suggestions().size(), ReportPrinter.render(result));
+        assertEquals(9, result.suggestions().size(), ReportPrinter.render(result));
     }
 
     /** The ids merged with {@code id}, or just {@code id} itself when it was left alone. */

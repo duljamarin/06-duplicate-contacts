@@ -148,13 +148,15 @@ class DuplicateFinderRuleTest {
                 DedupeConfig.only(MatchRule.SAME_MOBILE_AND_CITY, MatchRule.SHARED_FIXED_LINE);
 
         @Test
-        @DisplayName("a shared mobile is strong evidence: it is a personal line")
-        void mergesOnASharedMobile() {
-            assertGroups(run(phoneRules,
-                            contact("1", "Lucía Fernández", "lucia@gmail.com", "+34 600 11 22 33", "Bilbao"),
-                            contact("2", "Lucia F.", null, "600-112-233", "Bilbao"),
-                            contact("3", "Lucía Fernández", "lf@uni.eus", "0034600112233", "BILBAO")),
-                    ids("1", "2", "3"));
+        @DisplayName("a shared mobile only raises a suggestion: handsets are shared, lent and reissued")
+        void onlySuggestsOnASharedMobile() {
+            DedupeResult result = run(phoneRules,
+                    contact("1", "Lucía Fernández", "lucia@gmail.com", "+34 600 11 22 33", "Bilbao"),
+                    contact("2", "Lucia F.", null, "600-112-233", "Bilbao"),
+                    contact("3", "Lucía Fernández", "lf@uni.eus", "0034600112233", "BILBAO"));
+            assertNoGroups(result);
+            assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "1", "2");
+            assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "1", "3");
         }
 
         @Test
@@ -192,21 +194,23 @@ class DuplicateFinderRuleTest {
                 MatchRule.SAME_NAME_AND_CITY, MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS);
 
         @Test
-        @DisplayName("the name key ignores order, so a surname-first row still matches")
+        @DisplayName("the name key ignores order, so a surname-first row is still found")
         void matchesReorderedNames() {
-            assertGroups(run(nameRules,
-                            contact("1", "María García López", null, null, "Madrid"),
-                            contact("2", "García López, María", null, null, "MADRID")),
-                    ids("1", "2"));
+            DedupeResult result = run(nameRules,
+                    contact("1", "María García López", null, null, "Madrid"),
+                    contact("2", "García López, María", null, null, "MADRID"));
+            assertNoGroups(result);
+            assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "1", "2");
         }
 
         @Test
         @DisplayName("one row may fill in an identifier the other lacks")
         void toleratesMissingIdentifiers() {
-            assertGroups(run(nameRules,
-                            contact("1", "Ignacio Vega", "i.vega@empresa.com", null, "Madrid"),
-                            contact("2", "Ignacio Vega", null, "+34 655 123 456", "Madrid")),
-                    ids("1", "2"));
+            DedupeResult result = run(nameRules,
+                    contact("1", "Ignacio Vega", "i.vega@empresa.com", null, "Madrid"),
+                    contact("2", "Ignacio Vega", null, "+34 655 123 456", "Madrid"));
+            assertNoGroups(result);
+            assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "1", "2");
         }
 
         @Test
@@ -232,10 +236,13 @@ class DuplicateFinderRuleTest {
         @Test
         @DisplayName("two landlines are not a contradiction: an office number is shared")
         void twoFixedLinesAreNotAConflict() {
-            assertGroups(run(nameRules,
-                            contact("1", "Nuria Pons", null, "+34 96 111 22 33", "Valencia"),
-                            contact("2", "Nuria Pons", null, "+34 96 444 55 66", "Valencia")),
-                    ids("1", "2"));
+            // The pair is reported either way; what this pins down is *which* rule reports it, i.e.
+            // that a reviewer is not told the landlines contradict each other.
+            DedupeResult result = run(nameRules,
+                    contact("1", "Nuria Pons", null, "+34 96 111 22 33", "Valencia"),
+                    contact("2", "Nuria Pons", null, "+34 96 444 55 66", "Valencia"));
+            assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "1", "2");
+            assertNotSuggested(result, "1", "2", MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS);
         }
 
         @Test
@@ -293,13 +300,24 @@ class DuplicateFinderRuleTest {
     class Clustering {
 
         @Test
-        @DisplayName("different rules chain into one group: A-B by e-mail, B-C by phone")
+        @DisplayName("different rules chain into one group: A-B by all four fields, A-C by e-mail")
         void mergesTransitivelyAcrossRules() {
             assertGroups(runAllRules(
-                            contact("1", "Javier Ruiz", "jruiz@empresa.com", null, "Madrid"),
-                            contact("2", "J. Ruiz", "jruiz@empresa.com", "655 123 456", "Madrid"),
-                            contact("3", "Javi Ruiz Moreno", "javi.ruiz@gmail.com", "+34655123456", "Madrid")),
+                            contact("1", "Ana Pons", "ana@acme.es", "612345678", "Madrid"),
+                            contact("2", "PONS,  ANA", "ANA@ACME.ES", "0034 612 34 56 78", "madrid"),
+                            contact("3", "A. Pons", "ana@acme.es", null, "Madrid")),
                     ids("1", "2", "3"));
+        }
+
+        @Test
+        @DisplayName("a merge does not spread through a shared mobile: #3 stays out of the group")
+        void mergesDoNotChainThroughASuggestion() {
+            DedupeResult result = runAllRules(
+                    contact("1", "Javier Ruiz", "jruiz@empresa.com", null, "Madrid"),
+                    contact("2", "J. Ruiz", "jruiz@empresa.com", "655 123 456", "Madrid"),
+                    contact("3", "Javi Ruiz Moreno", "javi.ruiz@gmail.com", "+34655123456", "Madrid"));
+            assertGroups(result, ids("1", "2"));
+            assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "2", "3");
         }
 
         @Test

@@ -13,8 +13,9 @@ java -cp target/classes com.contacts.dedupe.Main 06-duplicate-contacts/contacts.
 ./build-and-test.sh
 ```
 
-On the supplied `contacts.csv`: **20 rows → 13 distinct people, 4 duplicate groups, 2 pairs flagged
-for review.**
+On the supplied `contacts.csv`: **20 rows → 18 distinct people, 2 duplicate groups, 15 pairs flagged
+for review.** Only identical rows and an agreeing mailbox merge on their own; a shared phone number
+or a repeated name is reported to a human instead.
 
 ---
 
@@ -45,12 +46,19 @@ Every rule compares normalized values, never raw ones. Each row is normalized **
 
 Each rule carries a confidence. **CERTAIN/STRONG merge automatically; REVIEW is reported and never
 merged** — a weak link must not chain two real people together through the transitive closure.
+"Reported" means a reviewer (a human reading the report) gets the pair in full, with the rule and
+the exact value that matched; the engine simply declines to act on it.
+
+Only identity *evidence* merges: identical rows, or an agreeing mailbox. A phone number and a name
+are both things two different people can legitimately share, so neither merges on its own, however
+well the city agrees. The asymmetry of the two errors drives this: a wrong merge blends two real
+people's records and is costly to unwind, while a missed one only leaves a pair on the review list.
 
 | | Rule | Confidence | Why |
 |---|---|---|---|
 | B | same e-mail | STRONG | One mailbox belongs to one person. Outranks every other disagreement — including the city (rows 111/112: same mailbox, Bilbao and Vitoria, one person who moved). |
-| C | same **mobile** + same city | STRONG | A mobile is a personal line. |
-| D | same name key + same city, nothing contradicting | STRONG | Catches rows carrying nothing but a name and a city, and tolerates one row filling in a field the other lacks. |
+| C | same **mobile** + same city | REVIEW | A mobile is a personal line, so this is the strongest hint short of proof — but a handset is shared inside a family or attached to a role, recorded as a proxy number for someone who has none, and recycled to a new subscriber once released. All three put two people on one number *in one city*, which is exactly what the city check cannot catch. |
+| D | same name key + same city, nothing contradicting | REVIEW | The rule that reaches rows carrying nothing but a name and a city — and for that same reason it has no identifier to stand on. Common names repeat within a city. |
 | E | compatible name (initial / nickname / extra surname) + same city | REVIEW | `Javier Ruiz` ~ `J. Ruiz` ~ `Javi Ruiz Moreno`. A hint, not proof. |
 | F | same **fixed line** + same city | REVIEW | Households and offices share a landline. |
 | G | same name + city but contradicting e-mail or mobile | REVIEW | Either one person with a work and a personal address, or two namesakes. A human decides. |
@@ -75,14 +83,14 @@ requirement, `J. R.` matches half the address book.
 | Case | In the data | Outcome |
 |---|---|---|
 | Accents, case, double spaces, trailing space | rows 1/6 | merged (rule A) |
-| Surname-first with a quoted comma | row 13 `"García López, María"` | CSV quoting handled; order-insensitive name key; merged via the shared mobile |
-| Three ways of writing one mobile | rows 4/11/16 `+34 600 11 22 33`, `600-112-233`, `0034600112233` | merged (rule C) |
-| Nickname chain | rows 3/8/14 `Javier Ruiz` → `J. Ruiz` → `Javi Ruiz Moreno` | merged transitively: 3↔8 by e-mail, 8↔14 by mobile |
+| Surname-first with a quoted comma | row 13 `"García López, María"` | CSV quoting handled; order-insensitive name key, so the pair is found — flagged (rules C, E), not merged |
+| Three ways of writing one mobile | rows 4/11/16 `+34 600 11 22 33`, `600-112-233`, `0034600112233` | all three recognised as one number — flagged (rule C), not merged |
+| Nickname chain | rows 3/8/14 `Javier Ruiz` → `J. Ruiz` → `Javi Ruiz Moreno` | 3↔8 merged by e-mail; 14 joins them only as a suggestion, since a shared mobile does not chain |
 | **Shared landline, different people** | rows 5/9 Carlos and Elena Pérez on `+34 91 555 12 34` | **not merged** — flagged (rule F) |
-| Same name, different city | row 1 Madrid vs row 10 Sevilla María García | not merged |
-| Same first name + surname, different second surname and different city | rows 7/18 Ana Torres / Ana Torres Vidal | not merged |
+| Same name, different city | row 1 Madrid vs row 10 Sevilla María García | not matched at all |
+| Same first name + surname, different second surname and different city | rows 7/18 Ana Torres / Ana Torres Vidal | not matched at all |
 | Ambiguous namesake | rows 2/17 Pedro Sánchez Ruiz / Pedro Sanchez, both Valencia, different e-mail **and** different mobile | **not merged** — flagged (rule E) |
-| Two e-mails for one person | rows 12/20 Sergio Molina | merged on the shared mobile; the e-mail disagreement does not block it |
+| Two e-mails for one person | rows 12/20 Sergio Molina | **not merged** — the shared mobile and the matching name both flag it (rules C, G), and the e-mail disagreement is shown to the reviewer |
 | Missing field | row 3 has no phone, row 11 has no e-mail | treated as "unknown", never as "different" |
 
 Extra traps in `src/test/resources/messy-contacts.csv`, written for this exercise:
@@ -96,6 +104,9 @@ Extra traps in `src/test/resources/messy-contacts.csv`, written for this exercis
   instead of matching the other junk value, and it is reported as a data-quality warning.
 - A row with **no name at all** but a good e-mail and phone: never matched, by design.
 - A row with **no city**: still mergeable by e-mail (rule B), by nothing else.
+- Two byte-identical rows with **no e-mail and no phone** (113/114/115 Ignacio Vega): 114/115 merge
+  under rule A, which is the one path left by which a bare name and city can merge automatically.
+  Set `requireIdentifierForNameAndCity` to close it; the task spec asks for it open.
 - Invisible whitespace: NBSP, zero-width space, BOM.
 
 ## 5. Algorithm and performance
@@ -157,10 +168,17 @@ explicitly, and the 200 000-row test completing at all is itself proof the run i
 ## 7. Judgement calls worth flagging
 
 - **Rule A merges two rows that share only a name and a city** (both e-mail and phone blank), as
-  the task specifies. That is the one rule I would not ship to a real CRM unchanged: two people
-  genuinely called Ignacio Vega in Madrid would be merged. The behaviour is therefore behind
-  `DedupeConfig.requireIdentifierForNameAndCity` (CLI: `--require-identifier`), which downgrades
-  such a pair to a review suggestion. Default is off, i.e. exactly the specified behaviour.
+  the task specifies. Now that rules C and D no longer merge, this is the *only* remaining path by
+  which a bare name and city merge automatically — and it is the one rule I would not ship to a
+  real CRM unchanged: two people genuinely called Ignacio Vega in Madrid would be merged. The
+  behaviour is therefore behind `DedupeConfig.requireIdentifierForNameAndCity` (CLI:
+  `--require-identifier`), which downgrades such a pair to a review suggestion. Default is off,
+  i.e. exactly the specified behaviour; turning it on makes the engine fully consistent with the
+  "a name is not an identifier" position taken by rules C and D.
+- **A review suggestion is anchor-to-others, not every pair.** In a block of three rows sharing one
+  mobile, the engine reports 1↔2 and 1↔3 but not 2↔3. While those rules merged, union-find closed
+  the triangle; as suggestions, the reviewer closes it instead. Cheap to change if the review UI
+  would rather see all pairs.
 - **Phone normalization assumes the Spanish numbering plan** (9-digit national numbers, 6/7 =
   mobile, 8/9 = fixed). The assumption is isolated in `Normalizer`; another country needs the
   length and the two prefix sets changed there and nowhere else.

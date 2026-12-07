@@ -7,6 +7,11 @@ package com.contacts.dedupe;
  * {@link Confidence#REVIEW} edges are reported as suggestions and never merged: a weak edge would
  * otherwise chain unrelated people together through union-find ("Pérez family landline" + "Pérez
  * name" would collapse a whole city).
+ *
+ * <p>Only identity <em>evidence</em> auto-merges here: identical rows, or an agreeing mailbox. A
+ * phone number and a name are both things two people can legitimately share, so neither merges on
+ * its own, however well the city agrees — a wrong merge mixes two real people's records and is
+ * costly to unwind, while a missed one only leaves a duplicate on the review list.
  */
 public enum MatchRule {
 
@@ -23,17 +28,20 @@ public enum MatchRule {
     SAME_EMAIL("same e-mail address", Confidence.STRONG),
 
     /**
-     * Rule C: same mobile number and same city. A mobile is personal, so this is strong. The city
-     * check is cheap insurance against two different people who happened to be typed with the same
-     * mangled number.
+     * Rule C: same mobile number and same city. Strong evidence — a mobile is a personal line — but
+     * not proof, so it is reported and never merged. A handset is shared inside a family or attached
+     * to a role, it is recorded as a proxy number for someone who has none, and it is recycled to a
+     * new subscriber once released; all three put two different people on one number in one city,
+     * which is exactly what the city check cannot catch.
      */
-    SAME_MOBILE_AND_CITY("same mobile number and city", Confidence.STRONG),
+    SAME_MOBILE_AND_CITY("same mobile number and city", Confidence.REVIEW),
 
     /**
-     * Rule D: same name (order-insensitive) and same city, with no identifier contradicting.
-     * This is what catches rows that carry nothing but a name and a city.
+     * Rule D: same name (order-insensitive) and same city, with no identifier contradicting. The
+     * rule that catches rows carrying nothing but a name and a city — and for that same reason it
+     * has no identifier to stand on: common names repeat within a city, so a human decides.
      */
-    SAME_NAME_AND_CITY("same name and city, no conflicting identifier", Confidence.STRONG),
+    SAME_NAME_AND_CITY("same name and city, no conflicting identifier", Confidence.REVIEW),
 
     /**
      * Rule E: compatible name (initials/nicknames/extra surname) and same city. Suggestion only —

@@ -10,10 +10,11 @@ import java.util.Set;
  * @param maxBlockSize  safety valve for the pairwise rules: a block bigger than this is skipped and
  *                      reported as a warning. Without it, one pathological key (10 000 rows named
  *                      "cliente" in Madrid) would turn a linear run into a quadratic one.
- * @param requireIdentifierForNameAndCity when true, rule A/D will not merge two rows whose e-mail
+ * @param requireIdentifierForNameAndCity when true, rule A will not merge two rows whose e-mail
  *                      <em>and</em> phone are both blank — name + city alone is downgraded to a
  *                      review suggestion. The task specifies {@code false} (blank matches blank),
- *                      but in a real CRM this flag is usually worth turning on.
+ *                      but in a real CRM this flag is usually worth turning on: it closes the last
+ *                      path by which a bare name and city can still merge automatically.
  */
 public record DedupeConfig(Set<MatchRule> enabledRules,
                            int maxBlockSize,

@@ -75,6 +75,13 @@ final class TestSupport {
                         + ReportPrinter.render(result));
     }
 
+    /** Asserts the two ids are not linked <em>under this rule</em>; another rule may still link them. */
+    static void assertNotSuggested(DedupeResult result, String idA, String idB, MatchRule rule) {
+        assertTrue(suggestionsFor(result, idA, idB).stream().noneMatch(m -> m.rule() == rule),
+                "expected no " + rule + " suggestion for " + idA + "/" + idB + "\n"
+                        + ReportPrinter.render(result));
+    }
+
     static List<Match> suggestionsFor(DedupeResult result, String idA, String idB) {
         List<Match> found = new ArrayList<>();
         for (Match match : result.suggestions()) {

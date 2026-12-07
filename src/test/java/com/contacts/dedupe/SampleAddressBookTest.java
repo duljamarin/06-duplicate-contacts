@@ -3,6 +3,7 @@ package com.contacts.dedupe;
 import static com.contacts.dedupe.TestSupport.assertGroups;
 import static com.contacts.dedupe.TestSupport.assertNotSuggested;
 import static com.contacts.dedupe.TestSupport.assertSuggested;
+import static com.contacts.dedupe.TestSupport.groupIds;
 import static com.contacts.dedupe.TestSupport.ids;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -28,20 +29,40 @@ class SampleAddressBookTest {
     }
 
     @Test
-    @DisplayName("finds the four real duplicate clusters")
+    @DisplayName("merges only the pairs an identifier proves")
     void findsTheExpectedGroups() {
         assertGroups(result,
-                ids("1", "6", "13"),    // María García: accents, case, surname-first, three phones
-                ids("3", "8", "14"),    // Javier / J. / Javi Ruiz: work e-mail then mobile
-                ids("4", "11", "16"),   // Lucía Fernández: same mobile written three ways
-                ids("12", "20"));       // Sergio Molina: same mobile, work and personal e-mail
+                ids("1", "6"),      // María García: accents and case, every field equal (rule A)
+                ids("3", "8"));     // Javier Ruiz / J. Ruiz: the same work mailbox (rule B)
     }
 
     @Test
     void reportsTheHeadlineNumbers() {
         assertEquals(20, result.totalContacts());
-        assertEquals(7, result.redundantRows());
-        assertEquals(13, result.distinctPeople());
+        assertEquals(2, result.redundantRows());
+        assertEquals(18, result.distinctPeople());
+    }
+
+    @Test
+    @DisplayName("the three Lucía Fernández rows are reported on their mobile, not merged")
+    void doesNotMergeASharedMobile() {
+        assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "4", "11");
+        assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "4", "16");
+        for (DuplicateGroup group : result.groups()) {
+            group.members().forEach(member ->
+                    assertEquals(false, List.of("4", "11", "16").contains(member.id()),
+                            "#" + member.id() + " was merged on a phone number"));
+        }
+    }
+
+    @Test
+    @DisplayName("two rows with nothing but a matching name and city are reported, not merged")
+    void doesNotMergeOnNameAndCityAlone() {
+        // #13 "García López, María" is the same name as #1 in the same city, but her mailbox is
+        // different: a name is not an identifier, so a human decides.
+        assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "1", "13");
+        assertEquals(ids("1", "6"), groupIds(result).stream()
+                .filter(group -> group.contains("1")).findFirst().orElseThrow());
     }
 
     @Test
@@ -57,9 +78,9 @@ class SampleAddressBookTest {
     }
 
     @Test
-    @DisplayName("only those two pairs need a human")
-    void reportsNothingElseForReview() {
-        assertEquals(2, result.suggestions().size(), ReportPrinter.render(result));
+    @DisplayName("everything else in the book lands on the review list")
+    void reportsTheExpectedSuggestions() {
+        assertEquals(15, result.suggestions().size(), ReportPrinter.render(result));
     }
 
     @Test
@@ -78,9 +99,8 @@ class SampleAddressBookTest {
     @Test
     @DisplayName("the row kept in each group is the most complete one")
     void choosesSensiblePrimaries() {
-        assertEquals("13", groupContaining("1").primary().id());
-        assertEquals("14", groupContaining("3").primary().id());
-        assertEquals("4", groupContaining("11").primary().id());
+        assertEquals("1", groupContaining("6").primary().id());   // #1 has the accented name
+        assertEquals("8", groupContaining("3").primary().id());   // #8 adds a phone number
     }
 
     private static DuplicateGroup groupContaining(String id) {

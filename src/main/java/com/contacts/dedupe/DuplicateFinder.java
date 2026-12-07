@@ -57,7 +57,7 @@ public final class DuplicateFinder {
         }
         Run run = new Run(rows);
 
-        // Auto-merging rules, strongest first.
+        // Strongest first. Only the first two auto-merge; the rest produce review suggestions.
         if (config.isEnabled(MatchRule.EXACT_ALL_FIELDS)) {
             exactAllFields(run);
         }
@@ -72,7 +72,7 @@ public final class DuplicateFinder {
                 || config.isEnabled(MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS)) {
             sameNameAndCity(run);
         }
-        // Fuzzy rule: suggestions only, so it runs last and never feeds union-find.
+        // Fuzzy rule: the weakest evidence of all, so it runs last.
         if (config.isEnabled(MatchRule.COMPATIBLE_NAME_AND_CITY)) {
             compatibleNameAndCity(run);
         }
@@ -122,7 +122,8 @@ public final class DuplicateFinder {
     }
 
     // ----------------------------------------------------------------------------------------
-    // Rules C / F - same phone in the same city; a mobile merges, a fixed line only suggests
+    // Rules C / F - same phone in the same city; neither merges, but the kind of line is the
+    // single most useful thing a reviewer can be told, so the two stay separate rules
     // ----------------------------------------------------------------------------------------
 
     private void samePhoneAndCity(Run run) {
@@ -144,7 +145,8 @@ public final class DuplicateFinder {
     }
 
     // ----------------------------------------------------------------------------------------
-    // Rules D / G - same name (order-insensitive) and city; a contradiction downgrades to review
+    // Rules D / G - same name (order-insensitive) and city; a contradicting identifier does not
+    // change the verdict any more (neither merges), only what the reviewer is shown
     // ----------------------------------------------------------------------------------------
 
     private void sameNameAndCity(Run run) {
@@ -260,7 +262,8 @@ public final class DuplicateFinder {
          * Applies a rule's verdict: merge now, or set aside for a human. The confidence comes from
          * the rule itself, except that a pair with neither e-mail nor phone is downgraded when
          * {@link DedupeConfig#requireIdentifierForNameAndCity()} is on - name and city alone are
-         * then not accepted as proof.
+         * then not accepted as proof. Since rule D no longer merges, that flag now only bites on
+         * rule A firing on two rows whose e-mail and phone are both blank.
          */
         void record(NormalizedContact a, NormalizedContact b, MatchRule rule, String evidence) {
             Match match = Match.of(a.raw(), b.raw(), rule, evidence);
