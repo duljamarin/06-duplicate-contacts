@@ -25,13 +25,14 @@ public final class ReportPrinter {
         }
         int n = 0;
         for (DuplicateGroup group : result.groups()) {
+            Contact primary = group.primary();
             out.append("\n  Group ").append(++n)
                     .append(" [").append(group.confidence()).append("] ")
                     .append(group.members().size()).append(" rows, keep #")
-                    .append(group.primary().id()).append('\n');
+                    .append(primary.id()).append('\n');
             for (Contact member : group.members()) {
                 out.append("    ")
-                        .append(member.id().equals(group.primary().id()) ? "* " : "  ")
+                        .append(member.id().equals(primary.id()) ? "* " : "  ")
                         .append(member.describe()).append('\n');
             }
             for (Match match : group.evidence()) {

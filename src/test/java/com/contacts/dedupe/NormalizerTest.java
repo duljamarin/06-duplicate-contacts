@@ -17,39 +17,39 @@ import org.junit.jupiter.params.provider.ValueSource;
 class NormalizerTest {
 
     @Nested
-    @DisplayName("squash")
-    class Squash {
+    @DisplayName("collapseAndLower")
+    class CollapseAndLower {
 
         @Test
         void turnsNullIntoEmptyString() {
-            assertEquals("", Normalizer.squash(null));
+            assertEquals("", Normalizer.collapseAndLower(null));
         }
 
         @Test
         void trimsCollapsesAndLowercases() {
-            assertEquals("maria garcia", Normalizer.squash("  MARIA   garcia "));
+            assertEquals("maria garcia", Normalizer.collapseAndLower("  MARIA   garcia "));
         }
 
         @Test
         @DisplayName("lowercases but does not fold accents - that is fold()'s job")
         void keepsAccents() {
-            assertEquals("maría garcía", Normalizer.squash(" MARÍA  GARCÍA "));
+            assertEquals("maría garcía", Normalizer.collapseAndLower(" MARÍA  GARCÍA "));
         }
 
         @Test
         @DisplayName("treats non-breaking space, zero-width space and BOM as whitespace")
         void handlesInvisibleWhitespace() {
-            assertEquals("ana lopez", Normalizer.squash("﻿Ana  Lopez​"));
+            assertEquals("ana lopez", Normalizer.collapseAndLower("﻿Ana  Lopez​"));
         }
 
         @Test
         void collapsesTabsAndNewlines() {
-            assertEquals("ana lopez", Normalizer.squash("Ana\t\nLopez"));
+            assertEquals("ana lopez", Normalizer.collapseAndLower("Ana\t\nLopez"));
         }
 
         @Test
         void keepsBlankInputBlank() {
-            assertEquals("", Normalizer.squash("   \t  "));
+            assertEquals("", Normalizer.collapseAndLower("   \t  "));
         }
     }
 
@@ -71,7 +71,7 @@ class NormalizerTest {
         }
 
         @Test
-        @DisplayName("strips accents but does not change case - that is squash()'s job")
+        @DisplayName("strips accents but does not change case - that is collapseAndLower()'s job")
         void onlyTouchesDiacritics() {
             assertEquals("Garcia", Normalizer.fold("García"));
         }

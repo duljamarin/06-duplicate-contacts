@@ -23,7 +23,11 @@ public record DedupeConfig(Set<MatchRule> enabledRules,
     public static final int DEFAULT_MAX_BLOCK_SIZE = 500;
 
     public DedupeConfig {
-        enabledRules = EnumSet.copyOf(enabledRules);
+        // Not EnumSet.copyOf, which rejects an empty collection: disabling every rule is a legal
+        // configuration that simply finds nothing.
+        EnumSet<MatchRule> copy = EnumSet.noneOf(MatchRule.class);
+        copy.addAll(enabledRules);
+        enabledRules = copy;
         if (maxBlockSize < 2) {
             throw new IllegalArgumentException("maxBlockSize must be >= 2");
         }
@@ -41,7 +45,7 @@ public record DedupeConfig(Set<MatchRule> enabledRules,
     }
 
     public static DedupeConfig only(MatchRule... rules) {
-        return new DedupeConfig(EnumSet.copyOf(Set.of(rules)), DEFAULT_MAX_BLOCK_SIZE, false);
+        return new DedupeConfig(Set.of(rules), DEFAULT_MAX_BLOCK_SIZE, false);
     }
 
     public DedupeConfig withRequireIdentifierForNameAndCity(boolean value) {

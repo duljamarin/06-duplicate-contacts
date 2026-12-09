@@ -17,6 +17,12 @@ public final class Main {
 
     private static final String DEFAULT_CSV = "06-duplicate-contacts/contacts.csv";
 
+    private static final String USAGE = """
+            usage: Main [contacts.csv] [options]
+              --exact-only          only rule A (all four fields equal)
+              --require-identifier  do not merge rows that have neither e-mail nor phone
+              --quiet               print the summary only""";
+
     public static void main(String[] args) throws IOException {
         Path path = null;
         boolean exactOnly = false;
@@ -29,14 +35,17 @@ public final class Main {
                 case "--require-identifier" -> requireIdentifier = true;
                 case "--quiet" -> quiet = true;
                 case "-h", "--help" -> {
-                    System.out.println("""
-                            usage: Main [contacts.csv] [options]
-                              --exact-only          only rule A (all four fields equal)
-                              --require-identifier  do not merge rows that have neither e-mail nor phone
-                              --quiet               print the summary only""");
+                    System.out.println(USAGE);
                     return;
                 }
-                default -> path = Path.of(arg);
+                default -> {
+                    if (arg.startsWith("-")) {
+                        System.err.println("unknown option: " + arg + "\n\n" + USAGE);
+                        System.exit(2);
+                        return;
+                    }
+                    path = Path.of(arg);
+                }
             }
         }
         if (path == null) {

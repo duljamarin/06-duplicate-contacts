@@ -15,11 +15,6 @@ public record Contact(String id, String name, String email, String phone, String
         }
     }
 
-    /** Convenience factory for tests and for callers that build rows programmatically. */
-    public static Contact of(String id, String name, String email, String phone, String city) {
-        return new Contact(id, name, email, phone, city);
-    }
-
     public String describe() {
         return "#" + id + " " + or(name, "<no name>")
                 + " <" + or(email, "-") + "> "

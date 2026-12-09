@@ -111,6 +111,18 @@ Extra traps in `src/test/resources/messy-contacts.csv`, written for this exercis
 
 ## 5. Algorithm and performance
 
+### Structure
+
+Each rule is a `DuplicateRule` — `ExactAllFieldsRule`, `SameEmailRule`, `SamePhoneAndCityRule`,
+`SameNameAndCityRule`, `CompatibleNameRule` — that blocks the rows however it likes and reports what
+it finds to a `MatchLedger`. The ledger owns the union-find, decides merge-versus-review from the
+reported `MatchRule`, and assembles the groups and suggestions. `DuplicateFinder` normalizes the
+rows, skips the rules the configuration disables, and runs the rest in strength order; it holds no
+matching logic itself. Adding a rule therefore touches two places — a new class and the list in
+`DuplicateRule.inStrengthOrder()` — and nothing in clustering, reporting or configuration.
+
+### Complexity
+
 The naive approach compares every pair: n(n−1)/2, i.e. ~2·10¹⁰ comparisons at 200 000 rows.
 Instead:
 
@@ -130,25 +142,36 @@ Instead:
    50 000 rows all named "Cliente Nuevo" in Madrid cannot drag the pairwise passes back into
    quadratic time.
 
-Overall: **O(n·k) time and memory** for k rules. Allocation is kept down with a primitive
-`IntArrayList` for the buckets (hundreds of thousands of them on a real import), rather than
-`List<Integer>`.
+Overall: **O(n·k) time and memory** for k rules. At this size the constant factor is dominated by
+allocation, not by comparisons, so the things that actually moved the needle are:
 
-Measured on this machine (`PerformanceTest`, Java 24):
+- `Normalizer.nameText` folds, lowercases and re-separates in **one** pass instead of three, and
+  `fold` skips Unicode decomposition outright for a string with no character above U+007F — which
+  is most of them.
+- Composite block keys are concatenated directly rather than through a varargs `StringBuilder`
+  helper, removing two allocations per row per rule.
+- Groups are assembled through an `int[]` indexed by union-find root, instead of a map keyed by a
+  boxed root.
+- Rule E de-duplicates pairs reachable from several name-token blocks by agreeing on the *first
+  shared token* rather than by remembering every pair already emitted, so nothing grows with n.
+- Buckets use a primitive `IntArrayList` rather than `List<Integer>`.
+
+Measured on this machine (`PerformanceTest`, Java 24; a laptop under load, so treat these as a
+growth curve rather than a benchmark):
 
 | rows | time |
 |---|---|
 | 20 (the sample) | < 1 ms of matching |
-| 50 000 | 362 ms |
-| 100 000 | 581 ms |
-| 200 000 | 1 130 ms |
+| 50 000 | ~400 ms |
+| 100 000 | ~510 ms |
+| 200 000 | ~900–1 400 ms |
 
-Doubling the input multiplies the time by ~1.7–2, not by 4 — the test asserts that growth curve
+Doubling the input multiplies the time by ~1.3, not by 4 — the test asserts that growth curve
 explicitly, and the 200 000-row test completing at all is itself proof the run is sub-quadratic.
 
 ## 6. Tests
 
-125 JUnit 5 tests, all passing:
+130 JUnit 5 tests, all passing:
 
 - `NormalizerTest` — every field normalization, including invisible whitespace, accent folding,
   gmail dot/tag folding, the four phone formats, mobile-vs-fixed classification.

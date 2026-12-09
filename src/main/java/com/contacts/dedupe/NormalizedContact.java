@@ -5,16 +5,16 @@ import java.util.List;
 /**
  * A contact with every comparison key precomputed exactly once.
  *
- * <p>This is the core performance decision of the design: normalization (Unicode decomposition,
- * lowercasing, digit extraction, tokenizing, sorting) is O(field length) but with a large constant,
- * so doing it inside a comparison loop is what makes naive dedupers slow. Here each of the n rows
- * is normalized once — O(n) — and every rule afterwards only hashes or compares ready-made keys.
+ * <p>Normalization (Unicode decomposition, lowercasing, digit extraction, tokenizing, sorting) is
+ * linear in the field length but with a large constant, so doing it inside a comparison loop is
+ * what makes a naive deduper slow. Each row is normalized here once and every rule afterwards only
+ * hashes or compares ready-made keys.
  *
  * @param index     dense 0-based position in the input list; used as the union-find node id
  * @param raw       the original row, kept for the report
  * @param name      accent-folded, lowercased, punctuation-stripped name
- * @param nameKey   the same tokens, sorted — order-insensitive
- * @param email     strict normalization (lowercased)
+ * @param nameKey   the same tokens, sorted and de-duplicated — order-insensitive
+ * @param email     strict normalization (lowercased, whitespace removed)
  * @param emailCanonical provider-aware normalization (dots and {@code +tag} folded)
  * @param phone     national number, last {@value Normalizer#NATIONAL_NUMBER_LENGTH} digits
  */
@@ -30,8 +30,8 @@ public record NormalizedContact(int index,
                                 Normalizer.PhoneClass phoneClass) {
 
     public static NormalizedContact of(int index, Contact raw) {
-        // The name is normalized once and the tokens and key are derived from that result: going
-        // through Normalizer.nameKey/nameTokens directly would redo the Unicode work three times.
+        // The name is normalized once and the tokens and the key are derived from that result.
+        // Calling Normalizer.nameText/nameTokens/nameKey separately would redo the Unicode work.
         String name = Normalizer.nameText(raw.name());
         List<String> tokens = Normalizer.tokensOf(name);
         String phone = Normalizer.phone(raw.phone());
@@ -68,8 +68,29 @@ public record NormalizedContact(int index,
     }
 
     /**
-     * True when both rows carry an e-mail and the two differ. Two addresses are not a
-     * contradiction by themselves (work + personal), so this only ever lowers confidence.
+     * How much this row says about the person, used to pick the row to keep when a group is merged.
+     * An identifier outweighs a city, and a longer name breaks what would otherwise be a tie.
+     */
+    int completeness() {
+        int score = 0;
+        if (hasName()) {
+            score += 2;
+        }
+        if (!email.isEmpty()) {
+            score += 2;
+        }
+        if (hasUsablePhone()) {
+            score += 2;
+        }
+        if (hasCity()) {
+            score++;
+        }
+        return score + Math.min(nameTokens.size(), 4);
+    }
+
+    /**
+     * True when both rows carry an e-mail and the two differ. Two addresses are not a contradiction
+     * by themselves (work plus personal), so this only ever lowers confidence.
      */
     public boolean emailConflictsWith(NormalizedContact other) {
         return hasEmail() && other.hasEmail() && !emailCanonical.equals(other.emailCanonical);
