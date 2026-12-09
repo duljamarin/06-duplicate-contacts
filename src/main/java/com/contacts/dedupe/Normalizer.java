@@ -7,16 +7,15 @@ import java.util.List;
 /**
  * Field normalization. Every rule compares <em>normalized</em> values, never raw ones.
  *
- * <p>Normalization is done once per contact (see {@link NormalizedContact}) and never inside a
- * comparison loop: that is what keeps the matcher cheap, because the expensive part of fuzzy
- * matching is usually re-cleaning the same string over and over.
+ * <p>Each row is normalized once, in {@link NormalizedContact}; no rule normalizes inside a
+ * comparison loop.
  */
 public final class Normalizer {
 
     /**
-     * Spanish national numbers are 9 digits. Anything longer is assumed to carry a country code or
-     * a trunk prefix, so we keep the last {@code NATIONAL_NUMBER_LENGTH} digits; anything shorter
-     * is too mangled to identify anybody and is ignored for phone matching.
+     * Length of a Spanish national number. A longer value is assumed to carry a country code or a
+     * trunk prefix and is truncated to its last {@code NATIONAL_NUMBER_LENGTH} digits; a shorter
+     * one is ignored for phone matching.
      */
     public static final int NATIONAL_NUMBER_LENGTH = 9;
 
@@ -27,8 +26,12 @@ public final class Normalizer {
     private Normalizer() {
     }
 
-    /** Trim, collapse any run of whitespace (incl. NBSP and tabs) to one space, lowercase. */
-    public static String squash(String value) {
+    /**
+     * Lowercase, trim, and collapse every run of whitespace to a single space. Whitespace includes
+     * NBSP, zero-width space and the BOM, which arrive routinely in exported address books and are
+     * invisible in a diff.
+     */
+    public static String collapseAndLower(String value) {
         if (value == null) {
             return "";
         }
@@ -50,13 +53,13 @@ public final class Normalizer {
     }
 
     private static boolean isSpace(char c) {
-        return Character.isWhitespace(c) || c == '\u00A0' || c == '\u200B' || c == '\uFEFF';
+        return Character.isWhitespace(c) || c == ' ' || c == '​' || c == '﻿';
     }
 
-    /** Strip diacritics: {@code "María"} -> {@code "maria"}, {@code "Muñoz"} -> {@code "munoz"}. */
+    /** Strip diacritics: {@code "María"} -> {@code "Maria"}, {@code "Muñoz"} -> {@code "Munoz"}. */
     public static String fold(String value) {
-        if (value == null || value.isEmpty()) {
-            return "";
+        if (value == null || value.isEmpty() || isAscii(value)) {
+            return value == null ? "" : value;
         }
         String decomposed = java.text.Normalizer.normalize(value, Form.NFD);
         StringBuilder out = new StringBuilder(decomposed.length());
@@ -70,19 +73,47 @@ public final class Normalizer {
     }
 
     /**
-     * Name text used by all name comparisons: accent-folded, lowercased, whitespace-collapsed,
-     * with name punctuation ({@code . , - ' _ "}) turned into separators.
+     * Unicode decomposition is the most expensive step in normalization and cannot change a string
+     * that has no character above U+007F, so this check lets purely ASCII data skip it entirely.
+     */
+    private static boolean isAscii(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            if (value.charAt(i) > 0x7F) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Name text used by every name comparison: accent-folded, lowercased, and with anything that is
+     * not a letter or digit treated as a separator, so punctuation cannot change the tokens.
      *
-     * <p>{@code "García López, María"} -> {@code "garcia lopez maria"}.
+     * <p>{@code "García López, María"} and {@code "GARCÍA-LÓPEZ  María"} both become
+     * {@code "garcia lopez maria"}.
      */
     public static String nameText(String value) {
-        String folded = fold(squash(value));
+        if (value == null) {
+            return "";
+        }
+        // Folding first, in one pass, because decomposition can introduce combining marks that the
+        // separator pass must then drop. Doing both here avoids three intermediate strings.
+        String folded = fold(value);
         StringBuilder out = new StringBuilder(folded.length());
+        boolean pendingSpace = false;
         for (int i = 0; i < folded.length(); i++) {
             char c = folded.charAt(i);
-            out.append(Character.isLetterOrDigit(c) ? c : ' ');
+            if (!Character.isLetterOrDigit(c)) {
+                pendingSpace = out.length() > 0;
+                continue;
+            }
+            if (pendingSpace) {
+                out.append(' ');
+                pendingSpace = false;
+            }
+            out.append(Character.toLowerCase(c));
         }
-        return squash(out.toString());
+        return out.toString();
     }
 
     /** Name tokens in written order, e.g. {@code [garcia, lopez, maria]}. */
@@ -98,25 +129,24 @@ public final class Normalizer {
         return keyOf(nameTokens(value));
     }
 
-    /**
-     * Tokens of an already-normalized name. Callers that need both the tokens and the key should
-     * normalize once with {@link #nameText(String)} and then use this and {@link #keyOf(List)},
-     * instead of paying for the Unicode work three times.
-     */
-    public static List<String> tokensOf(String normalizedName) {
+    /** Splits an already-normalized name. See {@link NormalizedContact#of} for why this is split out. */
+    static List<String> tokensOf(String normalizedName) {
         return normalizedName.isEmpty() ? List.of() : List.of(normalizedName.split(" "));
     }
 
     /** Order-insensitive key from already-tokenized name parts. */
-    public static String keyOf(List<String> nameTokens) {
+    static String keyOf(List<String> nameTokens) {
         if (nameTokens.isEmpty()) {
             return "";
         }
-        List<String> tokens = new ArrayList<>(nameTokens);
-        tokens.sort(null);
+        if (nameTokens.size() == 1) {
+            return nameTokens.get(0);
+        }
+        List<String> sorted = new ArrayList<>(nameTokens);
+        sorted.sort(null);
         StringBuilder out = new StringBuilder();
         String previous = null;
-        for (String token : tokens) {
+        for (String token : sorted) {
             if (token.equals(previous)) {
                 continue;
             }
@@ -130,18 +160,28 @@ public final class Normalizer {
     }
 
     /**
-     * Strict e-mail normalization: lowercase, and remove whitespace entirely (an address never
-     * contains a space, so a space in the data is always noise from copy-paste). Used by the
+     * Strict e-mail normalization: lowercased, with whitespace removed rather than collapsed, since
+     * an address never contains a space and one in the data is always copy-paste noise. Used by the
      * exact rule, which must not do provider-specific guessing.
      */
     public static String email(String value) {
-        return squash(value).replace(" ", "");
+        if (value == null) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (!isSpace(c)) {
+                out.append(Character.toLowerCase(c));
+            }
+        }
+        return out.toString();
     }
 
     /**
-     * Provider-aware e-mail canonicalization, used by the "same e-mail" rule:
-     * drops a {@code +tag} suffix always, and dots in the local part for providers that ignore
-     * them. {@code "Maria.Garcia+crm@Gmail.com"} -> {@code "mariagarcia@gmail.com"}.
+     * Provider-aware e-mail canonicalization, used by the "same e-mail" rule: drops a {@code +tag}
+     * suffix always, and dots in the local part for providers that ignore them.
+     * {@code "Maria.Garcia+crm@Gmail.com"} -> {@code "mariagarcia@gmail.com"}.
      */
     public static String emailCanonical(String value) {
         String normalized = email(value);
@@ -162,8 +202,9 @@ public final class Normalizer {
     }
 
     /**
-     * Phone normalization to a comparable national number: keep digits, drop an international
-     * prefix ({@code 00} or {@code +}), then keep the last {@link #NATIONAL_NUMBER_LENGTH} digits.
+     * Phone normalization to a comparable national number: keep the digits (which discards a
+     * leading {@code +}), drop a {@code 00} international prefix, then keep the last
+     * {@link #NATIONAL_NUMBER_LENGTH} digits.
      *
      * <p>{@code "+34 612 345 678"}, {@code "0034 612 34 56 78"} and {@code "612345678"} all
      * normalize to {@code "612345678"}.
@@ -183,15 +224,14 @@ public final class Normalizer {
         if (number.startsWith("00")) {
             number = number.substring(2);
         }
-        if (number.length() > NATIONAL_NUMBER_LENGTH) {
-            number = number.substring(number.length() - NATIONAL_NUMBER_LENGTH);
-        }
-        return number;
+        return number.length() > NATIONAL_NUMBER_LENGTH
+                ? number.substring(number.length() - NATIONAL_NUMBER_LENGTH)
+                : number;
     }
 
     /** City normalization: accent-folded, lowercased, whitespace-collapsed. */
     public static String city(String value) {
-        return fold(squash(value));
+        return fold(collapseAndLower(value));
     }
 
     /**
@@ -204,31 +244,26 @@ public final class Normalizer {
     }
 
     /**
-     * Spanish numbering plan: 6xx/7xx are mobile, 8xx/9xx are fixed lines. The distinction
-     * matters a lot — a mobile is personal, a landline is shared by a household or an office,
-     * so "same landline" is never enough on its own to call two rows the same person.
+     * Spanish numbering plan: 6xx/7xx are mobile, 8xx/9xx are fixed lines. The distinction matters
+     * because a mobile is personal while a landline is shared by a household or an office.
      */
     public static PhoneClass classifyPhone(String normalizedPhone) {
         if (!isUsablePhone(normalizedPhone)) {
             return PhoneClass.UNKNOWN;
         }
-        char first = normalizedPhone.charAt(0);
-        if (first == '6' || first == '7') {
-            return PhoneClass.MOBILE;
-        }
-        if (first == '8' || first == '9') {
-            return PhoneClass.FIXED;
-        }
-        return PhoneClass.UNKNOWN;
+        return switch (normalizedPhone.charAt(0)) {
+            case '6', '7' -> PhoneClass.MOBILE;
+            case '8', '9' -> PhoneClass.FIXED;
+            default -> PhoneClass.UNKNOWN;
+        };
     }
 
     public enum PhoneClass {
-        /** Personal line: strong evidence of identity. */
+        /** Personal line. */
         MOBILE,
-        /** Household/office line: shared between different people. */
+        /** Household or office line, shared between different people. */
         FIXED,
-        /** Not classifiable under the configured numbering plan. */
+        /** Not a complete number, or not classifiable under the configured numbering plan. */
         UNKNOWN
     }
-
 }

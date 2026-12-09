@@ -1,3 +1,9 @@
-# Project exclude paths
+# Build output
 /target/
-./.idea/
+
+# IntelliJ
+.idea/
+*.iml
+
+# Downloaded by build-and-test.sh when Maven is unavailable
+/lib/

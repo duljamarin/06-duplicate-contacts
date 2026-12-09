@@ -41,7 +41,7 @@ public final class CsvContactReader {
         Map<String, Integer> columns = new HashMap<>();
         List<String> header = rows.get(0);
         for (int i = 0; i < header.size(); i++) {
-            columns.put(Normalizer.squash(header.get(i)), i);
+            columns.put(Normalizer.collapseAndLower(header.get(i)), i);
         }
         requireColumn(columns, "name");
 

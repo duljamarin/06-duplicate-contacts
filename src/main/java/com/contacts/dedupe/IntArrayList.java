@@ -5,22 +5,18 @@ import java.util.Arrays;
 /**
  * Minimal growable int list.
  *
- * <p>Blocking allocates one list per distinct key — hundreds of thousands of them on a real import.
- * Using {@code List<Integer>} there would box every row index and triple the allocation churn, so
- * this exists purely to keep the hot path free of boxing.
+ * <p>Blocking allocates one list per distinct key, so there are as many of these as there are
+ * distinct values in the data. {@code List<Integer>} would box every row index; this exists only to
+ * keep that path free of boxing.
+ *
+ * <p>Most blocks hold a single row, so the initial capacity is deliberately small.
  */
 final class IntArrayList {
 
-    private int[] items;
+    private static final int INITIAL_CAPACITY = 2;
+
+    private int[] items = new int[INITIAL_CAPACITY];
     private int size;
-
-    IntArrayList() {
-        this(4);
-    }
-
-    IntArrayList(int capacity) {
-        items = new int[Math.max(1, capacity)];
-    }
 
     void add(int value) {
         if (size == items.length) {
