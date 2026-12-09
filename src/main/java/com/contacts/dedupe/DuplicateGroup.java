@@ -26,8 +26,8 @@ public record DuplicateGroup(List<Contact> members, Contact primary, List<Match>
     }
 
     /** The strongest rule that fired inside this group ({@code Confidence} is declared strongest first). */
-    public MatchRule.Confidence confidence() {
-        MatchRule.Confidence best = MatchRule.Confidence.REVIEW;
+    public NameMatcher.MatchRule.Confidence confidence() {
+        NameMatcher.MatchRule.Confidence best = NameMatcher.MatchRule.Confidence.REVIEW;
         for (Match match : evidence) {
             if (match.confidence().ordinal() < best.ordinal()) {
                 best = match.confidence();

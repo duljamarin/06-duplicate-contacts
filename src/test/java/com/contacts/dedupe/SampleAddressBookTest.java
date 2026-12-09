@@ -46,8 +46,8 @@ class SampleAddressBookTest {
     @Test
     @DisplayName("the three Lucía Fernández rows are reported on their mobile, not merged")
     void doesNotMergeASharedMobile() {
-        assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "4", "11");
-        assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "4", "16");
+        assertSuggested(result, NameMatcher.MatchRule.SAME_MOBILE_AND_CITY, "4", "11");
+        assertSuggested(result, NameMatcher.MatchRule.SAME_MOBILE_AND_CITY, "4", "16");
         for (DuplicateGroup group : result.groups()) {
             group.members().forEach(member ->
                     assertEquals(false, List.of("4", "11", "16").contains(member.id()),
@@ -60,7 +60,7 @@ class SampleAddressBookTest {
     void doesNotMergeOnNameAndCityAlone() {
         // #13 "García López, María" is the same name as #1 in the same city, but her mailbox is
         // different: a name is not an identifier, so a human decides.
-        assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "1", "13");
+        assertSuggested(result, NameMatcher.MatchRule.SAME_MOBILE_AND_CITY, "1", "13");
         assertEquals(ids("1", "6"), groupIds(result).stream()
                 .filter(group -> group.contains("1")).findFirst().orElseThrow());
     }
@@ -68,13 +68,13 @@ class SampleAddressBookTest {
     @Test
     @DisplayName("two Pérez on one landline are flagged, not merged")
     void doesNotMergeASharedLandline() {
-        assertSuggested(result, MatchRule.SHARED_FIXED_LINE, "5", "9");
+        assertSuggested(result, NameMatcher.MatchRule.SHARED_FIXED_LINE, "5", "9");
     }
 
     @Test
     @DisplayName("the two Pedro Sánchez in Valencia are left for a human")
     void flagsTheAmbiguousPedro() {
-        assertSuggested(result, MatchRule.COMPATIBLE_NAME_AND_CITY, "2", "17");
+        assertSuggested(result, NameMatcher.MatchRule.COMPATIBLE_NAME_AND_CITY, "2", "17");
     }
 
     @Test

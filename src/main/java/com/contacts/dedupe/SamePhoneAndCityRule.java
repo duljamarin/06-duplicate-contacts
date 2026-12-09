@@ -12,8 +12,8 @@ import java.util.Set;
 final class SamePhoneAndCityRule implements DuplicateRule {
 
     @Override
-    public Set<MatchRule> reportsUnder() {
-        return Set.of(MatchRule.SAME_MOBILE_AND_CITY, MatchRule.SHARED_FIXED_LINE);
+    public Set<NameMatcher.MatchRule> reportsUnder() {
+        return Set.of(NameMatcher.MatchRule.SAME_MOBILE_AND_CITY, NameMatcher.MatchRule.SHARED_FIXED_LINE);
     }
 
     @Override
@@ -24,7 +24,7 @@ final class SamePhoneAndCityRule implements DuplicateRule {
             NormalizedContact anchor = ledger.row(block.get(0));
             // Every row in the block carries the same normalized number, so they all classify the
             // same way and the anchor decides for the block.
-            MatchRule rule = ruleFor(anchor);
+            NameMatcher.MatchRule rule = ruleFor(anchor);
             if (!ledger.isEnabled(rule)) {
                 continue;
             }
@@ -35,9 +35,9 @@ final class SamePhoneAndCityRule implements DuplicateRule {
         }
     }
 
-    private static MatchRule ruleFor(NormalizedContact row) {
+    private static NameMatcher.MatchRule ruleFor(NormalizedContact row) {
         return row.phoneClass() == Normalizer.PhoneClass.MOBILE
-                ? MatchRule.SAME_MOBILE_AND_CITY
-                : MatchRule.SHARED_FIXED_LINE;
+                ? NameMatcher.MatchRule.SAME_MOBILE_AND_CITY
+                : NameMatcher.MatchRule.SHARED_FIXED_LINE;
     }
 }

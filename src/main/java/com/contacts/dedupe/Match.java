@@ -9,16 +9,16 @@ package com.contacts.dedupe;
  */
 public record Match(Contact left,
                     Contact right,
-                    MatchRule rule,
-                    MatchRule.Confidence confidence,
+                    NameMatcher.MatchRule rule,
+                    NameMatcher.MatchRule.Confidence confidence,
                     String evidence) {
 
-    public static Match of(Contact left, Contact right, MatchRule rule, String evidence) {
+    public static Match of(Contact left, Contact right, NameMatcher.MatchRule rule, String evidence) {
         return new Match(left, right, rule, rule.confidence(), evidence);
     }
 
     public Match downgradedToReview(String reason) {
-        return new Match(left, right, rule, MatchRule.Confidence.REVIEW,
+        return new Match(left, right, rule, NameMatcher.MatchRule.Confidence.REVIEW,
                 evidence + " (" + reason + ")");
     }
 

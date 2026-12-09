@@ -12,8 +12,8 @@ import java.util.Set;
 final class SameNameAndCityRule implements DuplicateRule {
 
     @Override
-    public Set<MatchRule> reportsUnder() {
-        return Set.of(MatchRule.SAME_NAME_AND_CITY, MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS);
+    public Set<NameMatcher.MatchRule> reportsUnder() {
+        return Set.of(NameMatcher.MatchRule.SAME_NAME_AND_CITY, NameMatcher.MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS);
     }
 
     @Override
@@ -37,9 +37,9 @@ final class SameNameAndCityRule implements DuplicateRule {
     private static void report(MatchLedger ledger, NormalizedContact a, NormalizedContact b) {
         boolean emailConflict = a.emailConflictsWith(b);
         boolean conflict = emailConflict || a.mobileConflictsWith(b);
-        MatchRule rule = conflict
-                ? MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS
-                : MatchRule.SAME_NAME_AND_CITY;
+        NameMatcher.MatchRule rule = conflict
+                ? NameMatcher.MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS
+                : NameMatcher.MatchRule.SAME_NAME_AND_CITY;
         if (!ledger.isEnabled(rule)) {
             return;
         }

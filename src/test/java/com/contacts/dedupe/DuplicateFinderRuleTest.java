@@ -31,7 +31,7 @@ class DuplicateFinderRuleTest {
                     contact("1", "María García", "maria.garcia@gmail.com", "+34 612 345 678", "Madrid"),
                     contact("2", "  maria garcia ", "MARIA.GARCIA@GMAIL.COM ", "612345678", "MADRID"));
             assertGroups(result, ids("1", "2"));
-            assertEquals(MatchRule.Confidence.CERTAIN, result.groups().get(0).confidence());
+            assertEquals(NameMatcher.MatchRule.Confidence.CERTAIN, result.groups().get(0).confidence());
         }
 
         @Test
@@ -104,7 +104,7 @@ class DuplicateFinderRuleTest {
     @DisplayName("Rule B: same e-mail address")
     class SameEmail {
 
-        private final DedupeConfig onlyRuleB = DedupeConfig.only(MatchRule.SAME_EMAIL);
+        private final DedupeConfig onlyRuleB = DedupeConfig.only(NameMatcher.MatchRule.SAME_EMAIL);
 
         @Test
         @DisplayName("an address identifies a person even when name, phone and city all differ")
@@ -145,7 +145,7 @@ class DuplicateFinderRuleTest {
     class SamePhone {
 
         private final DedupeConfig phoneRules =
-                DedupeConfig.only(MatchRule.SAME_MOBILE_AND_CITY, MatchRule.SHARED_FIXED_LINE);
+                DedupeConfig.only(NameMatcher.MatchRule.SAME_MOBILE_AND_CITY, NameMatcher.MatchRule.SHARED_FIXED_LINE);
 
         @Test
         @DisplayName("a shared mobile only raises a suggestion: handsets are shared, lent and reissued")
@@ -155,8 +155,8 @@ class DuplicateFinderRuleTest {
                     contact("2", "Lucia F.", null, "600-112-233", "Bilbao"),
                     contact("3", "Lucía Fernández", "lf@uni.eus", "0034600112233", "BILBAO"));
             assertNoGroups(result);
-            assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "1", "2");
-            assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "1", "3");
+            assertSuggested(result, NameMatcher.MatchRule.SAME_MOBILE_AND_CITY, "1", "2");
+            assertSuggested(result, NameMatcher.MatchRule.SAME_MOBILE_AND_CITY, "1", "3");
         }
 
         @Test
@@ -166,7 +166,7 @@ class DuplicateFinderRuleTest {
                     contact("1", "Carlos Pérez", "carlos@hotmail.com", "+34 91 555 12 34", "Madrid"),
                     contact("2", "Elena Pérez", "elena@gmail.com", "+34 91 555 12 34", "Madrid"));
             assertNoGroups(result);
-            assertSuggested(result, MatchRule.SHARED_FIXED_LINE, "1", "2");
+            assertSuggested(result, NameMatcher.MatchRule.SHARED_FIXED_LINE, "1", "2");
         }
 
         @Test
@@ -191,7 +191,7 @@ class DuplicateFinderRuleTest {
     class SameNameAndCity {
 
         private final DedupeConfig nameRules = DedupeConfig.only(
-                MatchRule.SAME_NAME_AND_CITY, MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS);
+                NameMatcher.MatchRule.SAME_NAME_AND_CITY, NameMatcher.MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS);
 
         @Test
         @DisplayName("the name key ignores order, so a surname-first row is still found")
@@ -200,7 +200,7 @@ class DuplicateFinderRuleTest {
                     contact("1", "María García López", null, null, "Madrid"),
                     contact("2", "García López, María", null, null, "MADRID"));
             assertNoGroups(result);
-            assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "1", "2");
+            assertSuggested(result, NameMatcher.MatchRule.SAME_NAME_AND_CITY, "1", "2");
         }
 
         @Test
@@ -210,7 +210,7 @@ class DuplicateFinderRuleTest {
                     contact("1", "Ignacio Vega", "i.vega@empresa.com", null, "Madrid"),
                     contact("2", "Ignacio Vega", null, "+34 655 123 456", "Madrid"));
             assertNoGroups(result);
-            assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "1", "2");
+            assertSuggested(result, NameMatcher.MatchRule.SAME_NAME_AND_CITY, "1", "2");
         }
 
         @Test
@@ -220,7 +220,7 @@ class DuplicateFinderRuleTest {
                     contact("1", "Nuria Pons", "nuria@acme.es", null, "Valencia"),
                     contact("2", "Nuria Pons", "npons@telefonica.es", null, "Valencia"));
             assertNoGroups(result);
-            assertSuggested(result, MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS, "1", "2");
+            assertSuggested(result, NameMatcher.MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS, "1", "2");
         }
 
         @Test
@@ -230,7 +230,7 @@ class DuplicateFinderRuleTest {
                     contact("1", "Nuria Pons", null, "+34 699 888 777", "Valencia"),
                     contact("2", "Nuria Pons", null, "+34 611 555 444", "Valencia"));
             assertNoGroups(result);
-            assertSuggested(result, MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS, "1", "2");
+            assertSuggested(result, NameMatcher.MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS, "1", "2");
         }
 
         @Test
@@ -241,8 +241,8 @@ class DuplicateFinderRuleTest {
             DedupeResult result = run(nameRules,
                     contact("1", "Nuria Pons", null, "+34 96 111 22 33", "Valencia"),
                     contact("2", "Nuria Pons", null, "+34 96 444 55 66", "Valencia"));
-            assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "1", "2");
-            assertNotSuggested(result, "1", "2", MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS);
+            assertSuggested(result, NameMatcher.MatchRule.SAME_NAME_AND_CITY, "1", "2");
+            assertNotSuggested(result, "1", "2", NameMatcher.MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS);
         }
 
         @Test
@@ -258,7 +258,7 @@ class DuplicateFinderRuleTest {
     class CompatibleName {
 
         private final DedupeConfig onlyRuleE =
-                DedupeConfig.only(MatchRule.COMPATIBLE_NAME_AND_CITY);
+                DedupeConfig.only(NameMatcher.MatchRule.COMPATIBLE_NAME_AND_CITY);
 
         @Test
         @DisplayName("suggests but never merges, because a nickname is a hint not a proof")
@@ -267,7 +267,7 @@ class DuplicateFinderRuleTest {
                     contact("1", "Javier Ruiz", "jruiz@empresa.com", null, "Madrid"),
                     contact("2", "J. Ruiz", "jruiz@empresa.com", "655123456", "Madrid"));
             assertNoGroups(result);
-            assertSuggested(result, MatchRule.COMPATIBLE_NAME_AND_CITY, "1", "2");
+            assertSuggested(result, NameMatcher.MatchRule.COMPATIBLE_NAME_AND_CITY, "1", "2");
         }
 
         @Test
@@ -317,7 +317,7 @@ class DuplicateFinderRuleTest {
                     contact("2", "J. Ruiz", "jruiz@empresa.com", "655 123 456", "Madrid"),
                     contact("3", "Javi Ruiz Moreno", "javi.ruiz@gmail.com", "+34655123456", "Madrid"));
             assertGroups(result, ids("1", "2"));
-            assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "2", "3");
+            assertSuggested(result, NameMatcher.MatchRule.SAME_MOBILE_AND_CITY, "2", "3");
         }
 
         @Test
@@ -386,7 +386,7 @@ class DuplicateFinderRuleTest {
             DedupeResult strict = run(
                     DedupeConfig.defaults().withRequireIdentifierForNameAndCity(true), rows);
             assertNoGroups(strict);
-            assertSuggested(strict, MatchRule.EXACT_ALL_FIELDS, "1", "2");
+            assertSuggested(strict, NameMatcher.MatchRule.EXACT_ALL_FIELDS, "1", "2");
         }
 
         @Test

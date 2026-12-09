@@ -12,8 +12,8 @@ import java.util.Set;
 final class ExactAllFieldsRule implements DuplicateRule {
 
     @Override
-    public Set<MatchRule> reportsUnder() {
-        return Set.of(MatchRule.EXACT_ALL_FIELDS);
+    public Set<NameMatcher.MatchRule> reportsUnder() {
+        return Set.of(NameMatcher.MatchRule.EXACT_ALL_FIELDS);
     }
 
     @Override
@@ -23,7 +23,7 @@ final class ExactAllFieldsRule implements DuplicateRule {
             // Every row in the block has identical fields, so the anchor describes all of them.
             String evidence = evidenceFor(anchor);
             for (int i = 1; i < block.size(); i++) {
-                ledger.record(anchor, ledger.row(block.get(i)), MatchRule.EXACT_ALL_FIELDS, evidence);
+                ledger.record(anchor, ledger.row(block.get(i)), NameMatcher.MatchRule.EXACT_ALL_FIELDS, evidence);
             }
         }
     }

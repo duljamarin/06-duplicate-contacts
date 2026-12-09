@@ -8,18 +8,18 @@ import java.util.Set;
  *
  * <p>A rule blocks the rows by a key it derives itself, then reports what it finds to the
  * {@link MatchLedger}; whether a report merges or only goes to review is decided by the
- * {@link MatchRule} it reports under, never by the rule object. Adding a rule therefore means
+ * {@link NameMatcher.MatchRule} it reports under, never by the rule object. Adding a rule therefore means
  * adding an implementation and listing it in {@link DuplicateFinder}, with no change to the
  * clustering, reporting or configuration code.
  */
 interface DuplicateRule {
 
     /**
-     * The {@link MatchRule} constants this rule can report under. {@link DuplicateFinder} skips the
+     * The {@link NameMatcher.MatchRule} constants this rule can report under. {@link DuplicateFinder} skips the
      * rule entirely when the configuration enables none of them, and a rule that can report under
      * more than one constant re-checks per match.
      */
-    Set<MatchRule> reportsUnder();
+    Set<NameMatcher.MatchRule> reportsUnder();
 
     void findMatches(NormalizedContact[] rows, MatchLedger ledger);
 

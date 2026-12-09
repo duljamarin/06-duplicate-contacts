@@ -22,8 +22,8 @@ final class CompatibleNameRule implements DuplicateRule {
     }
 
     @Override
-    public Set<MatchRule> reportsUnder() {
-        return Set.of(MatchRule.COMPATIBLE_NAME_AND_CITY);
+    public Set<NameMatcher.MatchRule> reportsUnder() {
+        return Set.of(NameMatcher.MatchRule.COMPATIBLE_NAME_AND_CITY);
     }
 
     @Override
@@ -39,7 +39,7 @@ final class CompatibleNameRule implements DuplicateRule {
                     NormalizedContact a = ledger.row(members.get(i));
                     NormalizedContact b = ledger.row(members.get(j));
                     if (shouldReport(a, b, token)) {
-                        ledger.record(a, b, MatchRule.COMPATIBLE_NAME_AND_CITY, evidenceFor(a, b));
+                        ledger.record(a, b, NameMatcher.MatchRule.COMPATIBLE_NAME_AND_CITY, evidenceFor(a, b));
                     }
                 }
             }

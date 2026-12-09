@@ -9,8 +9,8 @@ import java.util.Set;
 final class SameEmailRule implements DuplicateRule {
 
     @Override
-    public Set<MatchRule> reportsUnder() {
-        return Set.of(MatchRule.SAME_EMAIL);
+    public Set<NameMatcher.MatchRule> reportsUnder() {
+        return Set.of(NameMatcher.MatchRule.SAME_EMAIL);
     }
 
     @Override
@@ -20,7 +20,7 @@ final class SameEmailRule implements DuplicateRule {
             NormalizedContact anchor = ledger.row(block.get(0));
             String evidence = "email=" + anchor.emailCanonical();
             for (int i = 1; i < block.size(); i++) {
-                ledger.record(anchor, ledger.row(block.get(i)), MatchRule.SAME_EMAIL, evidence);
+                ledger.record(anchor, ledger.row(block.get(i)), NameMatcher.MatchRule.SAME_EMAIL, evidence);
             }
         }
     }

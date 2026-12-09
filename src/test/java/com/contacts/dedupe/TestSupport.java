@@ -62,7 +62,7 @@ final class TestSupport {
     }
 
     /** Asserts that exactly one review suggestion links the two ids, under the given rule. */
-    static void assertSuggested(DedupeResult result, MatchRule rule, String idA, String idB) {
+    static void assertSuggested(DedupeResult result, NameMatcher.MatchRule rule, String idA, String idB) {
         assertEquals(1, suggestionsFor(result, idA, idB).stream()
                         .filter(match -> match.rule() == rule).count(),
                 "expected a " + rule + " suggestion for " + idA + "/" + idB + "\n"
@@ -76,7 +76,7 @@ final class TestSupport {
     }
 
     /** Asserts the two ids are not linked <em>under this rule</em>; another rule may still link them. */
-    static void assertNotSuggested(DedupeResult result, String idA, String idB, MatchRule rule) {
+    static void assertNotSuggested(DedupeResult result, String idA, String idB, NameMatcher.MatchRule rule) {
         assertTrue(suggestionsFor(result, idA, idB).stream().noneMatch(m -> m.rule() == rule),
                 "expected no " + rule + " suggestion for " + idA + "/" + idB + "\n"
                         + ReportPrinter.render(result));

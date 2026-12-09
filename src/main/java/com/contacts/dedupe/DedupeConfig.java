@@ -16,7 +16,7 @@ import java.util.Set;
  *                      but in a real CRM this flag is usually worth turning on: it closes the last
  *                      path by which a bare name and city can still merge automatically.
  */
-public record DedupeConfig(Set<MatchRule> enabledRules,
+public record DedupeConfig(Set<NameMatcher.MatchRule> enabledRules,
                            int maxBlockSize,
                            boolean requireIdentifierForNameAndCity) {
 
@@ -25,7 +25,7 @@ public record DedupeConfig(Set<MatchRule> enabledRules,
     public DedupeConfig {
         // Not EnumSet.copyOf, which rejects an empty collection: disabling every rule is a legal
         // configuration that simply finds nothing.
-        EnumSet<MatchRule> copy = EnumSet.noneOf(MatchRule.class);
+        EnumSet<NameMatcher.MatchRule> copy = EnumSet.noneOf(NameMatcher.MatchRule.class);
         copy.addAll(enabledRules);
         enabledRules = copy;
         if (maxBlockSize < 2) {
@@ -35,16 +35,16 @@ public record DedupeConfig(Set<MatchRule> enabledRules,
 
     /** All rules, spec-compliant blank handling. */
     public static DedupeConfig defaults() {
-        return new DedupeConfig(EnumSet.allOf(MatchRule.class), DEFAULT_MAX_BLOCK_SIZE, false);
+        return new DedupeConfig(EnumSet.allOf(NameMatcher.MatchRule.class), DEFAULT_MAX_BLOCK_SIZE, false);
     }
 
     /** Only the required rule A — useful to show the mandated behaviour in isolation. */
     public static DedupeConfig exactOnly() {
-        return new DedupeConfig(EnumSet.of(MatchRule.EXACT_ALL_FIELDS),
+        return new DedupeConfig(EnumSet.of(NameMatcher.MatchRule.EXACT_ALL_FIELDS),
                 DEFAULT_MAX_BLOCK_SIZE, false);
     }
 
-    public static DedupeConfig only(MatchRule... rules) {
+    public static DedupeConfig only(NameMatcher.MatchRule... rules) {
         return new DedupeConfig(Set.of(rules), DEFAULT_MAX_BLOCK_SIZE, false);
     }
 
@@ -56,7 +56,7 @@ public record DedupeConfig(Set<MatchRule> enabledRules,
         return new DedupeConfig(enabledRules, value, requireIdentifierForNameAndCity);
     }
 
-    public boolean isEnabled(MatchRule rule) {
+    public boolean isEnabled(NameMatcher.MatchRule rule) {
         return enabledRules.contains(rule);
     }
 }

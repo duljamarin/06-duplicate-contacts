@@ -22,7 +22,7 @@ final class MatchLedger {
     }
 
     /** Identifies one reported pair under one rule, for de-duplicating suggestions. */
-    private record PairUnderRule(long pair, MatchRule rule) {
+    private record PairUnderRule(long pair, NameMatcher.MatchRule rule) {
     }
 
     private final NormalizedContact[] rows;
@@ -46,7 +46,7 @@ final class MatchLedger {
      * Whether a rule may report under this constant. A rule that chooses between constants from the
      * data (a mobile versus a landline) has to ask per match, not once up front.
      */
-    boolean isEnabled(MatchRule rule) {
+    boolean isEnabled(NameMatcher.MatchRule rule) {
         return config.isEnabled(rule);
     }
 
@@ -56,7 +56,7 @@ final class MatchLedger {
      * {@link DedupeConfig#requireIdentifierForNameAndCity()} is on — name and city alone are then
      * not accepted as proof.
      */
-    void record(NormalizedContact a, NormalizedContact b, MatchRule rule, String evidence) {
+    void record(NormalizedContact a, NormalizedContact b, NameMatcher.MatchRule rule, String evidence) {
         Match match = Match.of(a.raw(), b.raw(), rule, evidence);
         boolean unproven = config.requireIdentifierForNameAndCity()
                 && a.lacksIdentifier() && b.lacksIdentifier();

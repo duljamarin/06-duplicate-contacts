@@ -56,7 +56,7 @@ class MessyAddressBookTest {
     @DisplayName("an initial sharing Teresa's mobile is reported, not merged into her group")
     void doesNotMergeASharedMobile() {
         assertFalse(groupOf("111").contains("121"));
-        assertSuggested(result, MatchRule.SAME_MOBILE_AND_CITY, "111", "121");
+        assertSuggested(result, NameMatcher.MatchRule.SAME_MOBILE_AND_CITY, "111", "121");
     }
 
     @Test
@@ -65,8 +65,8 @@ class MessyAddressBookTest {
         // #114 and #115 are byte-identical rows and merge under rule A; #113 shares only their
         // name and city, so it stays separate however plausible the link looks.
         assertFalse(groupOf("113").contains("114"));
-        assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "113", "114");
-        assertSuggested(result, MatchRule.SAME_NAME_AND_CITY, "113", "115");
+        assertSuggested(result, NameMatcher.MatchRule.SAME_NAME_AND_CITY, "113", "114");
+        assertSuggested(result, NameMatcher.MatchRule.SAME_NAME_AND_CITY, "113", "115");
     }
 
     @Test
@@ -79,27 +79,27 @@ class MessyAddressBookTest {
     @DisplayName("a third Nuria Pons with her own mobile is flagged, not merged")
     void keepsTheNamesakeApart() {
         assertFalse(groupOf("105").contains("107"));
-        assertSuggested(result, MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS, "105", "107");
-        assertSuggested(result, MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS, "106", "107");
+        assertSuggested(result, NameMatcher.MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS, "105", "107");
+        assertSuggested(result, NameMatcher.MatchRule.SAME_NAME_CONFLICTING_IDENTIFIERS, "106", "107");
     }
 
     @Test
     @DisplayName("two siblings on the family landline are flagged, not merged")
     void keepsSiblingsApart() {
-        assertSuggested(result, MatchRule.SHARED_FIXED_LINE, "108", "109");
+        assertSuggested(result, NameMatcher.MatchRule.SHARED_FIXED_LINE, "108", "109");
         assertFalse(groupOf("108").contains("109"));
     }
 
     @Test
     @DisplayName("\"Marc Puig\" and \"Marc Puig Soler\" with different mailboxes stay a suggestion")
     void flagsTheExtraSurname() {
-        assertSuggested(result, MatchRule.COMPATIBLE_NAME_AND_CITY, "108", "110");
+        assertSuggested(result, NameMatcher.MatchRule.COMPATIBLE_NAME_AND_CITY, "108", "110");
     }
 
     @Test
     @DisplayName("two mobiles for one name: suggested, because people do change number")
     void flagsConflictingMobiles() {
-        assertSuggested(result, MatchRule.COMPATIBLE_NAME_AND_CITY, "122", "123");
+        assertSuggested(result, NameMatcher.MatchRule.COMPATIBLE_NAME_AND_CITY, "122", "123");
     }
 
     @Test
